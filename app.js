@@ -1,4 +1,4 @@
-// SAPECE v6.4.1 — revisão final de conflitos + painel comercial
+// SAPECE v6.4.4 — Web Push persistente + painel comercial
 
 const cfg = window.APP_CONFIG;
 const sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
@@ -41,6 +41,136 @@ function showOnly(id){
 function setMsg(el,text,type="error"){
   if(!el)return;
   el.textContent=text||""; el.className="msg "+(text?type:"");
+}
+
+const WEB_DAILY_REMINDERS=[
+  {hour:18,minute:0,key:"1800",message:"Atualize O SAPECE E MANTENHA O SISTEMA EM DIA"},
+  {hour:18,minute:30,key:"1830",message:"Atualize as vendas no SAPECE"},
+  {hour:19,minute:0,key:"1900",message:"ATUALIZE AS VENDAS NO SAPECE E TENHA UMA OTIMA NOITE DE DESCANSO"}
+];
+let webReminderTimer=null;
+function webReminderStorageKey(){return `sapece_web_reminders_${user?.id||"guest"}`;}
+function webRemindersEnabled(){return localStorage.getItem(webReminderStorageKey())==="1";}
+function setWebReminderStatus(text,type=""){
+  const el=$("#webReminderStatus"); if(!el)return;
+  el.textContent=text||""; el.className="msg "+type;
+}
+function pushSupported(){return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;}
+function urlBase64ToUint8Array(base64String){
+  const padding="=".repeat((4-base64String.length%4)%4);
+  const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=atob(base64); return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
+}
+async function getSapeceServiceWorker(){
+  if(!("serviceWorker" in navigator))throw new Error("Service Worker não suportado neste navegador.");
+  return await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+}
+async function getCurrentPushSubscription(){
+  if(!pushSupported())return null;
+  const reg=await getSapeceServiceWorker();
+  return await reg.pushManager.getSubscription();
+}
+async function savePushSubscription(subscription){
+  const json=subscription.toJSON();
+  const {error}=await sb.from("web_push_subscriptions").upsert({
+    user_id:user.id,
+    endpoint:subscription.endpoint,
+    p256dh:json.keys?.p256dh||"",
+    auth:json.keys?.auth||"",
+    user_agent:navigator.userAgent||null,
+    active:true,
+    updated_at:new Date().toISOString()
+  },{onConflict:"user_id,endpoint"});
+  if(error)throw error;
+}
+async function enablePersistentWebPush(){
+  if(!pushSupported())throw new Error("Este navegador não oferece Web Push persistente.");
+  if(!window.APP_CONFIG?.WEB_PUSH_PUBLIC_KEY)throw new Error("Chave pública de Push não configurada.");
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Permissão de notificações não concedida.");
+  const reg=await getSapeceServiceWorker();
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){
+    sub=await reg.pushManager.subscribe({
+      userVisibleOnly:true,
+      applicationServerKey:urlBase64ToUint8Array(window.APP_CONFIG.WEB_PUSH_PUBLIC_KEY)
+    });
+  }
+  await savePushSubscription(sub);
+  localStorage.setItem(webReminderStorageKey(),"1");
+  return sub;
+}
+async function disablePersistentWebPush(){
+  try{
+    const sub=await getCurrentPushSubscription();
+    if(sub){
+      await sb.from("web_push_subscriptions").update({active:false,updated_at:new Date().toISOString()}).eq("user_id",user.id).eq("endpoint",sub.endpoint);
+      await sub.unsubscribe();
+    }
+  }catch(err){console.warn("Desativar Web Push:",err);}
+  localStorage.setItem(webReminderStorageKey(),"0");
+}
+async function renderWebReminderState(){
+  const card=$("#webReminderCard"),btn=$("#webReminderToggleBtn");
+  if(card)card.classList.toggle("hidden",window.APP_CONFIG?.WEB_REMINDERS_ENABLED===false);
+  if(!btn)return;
+  const enabled=webRemindersEnabled();
+  btn.textContent=enabled?"DESATIVAR LEMBRETES":"ATIVAR LEMBRETES";
+  btn.classList.toggle("btn-secondary",!enabled);btn.classList.toggle("btn-light",enabled);
+  if(!enabled){setWebReminderStatus("Lembretes desativados neste navegador.");return;}
+  if(!pushSupported()){setWebReminderStatus("Lembretes locais ativos apenas com o SAPECE aberto. Este navegador não suporta Web Push.");return;}
+  try{
+    const sub=await getCurrentPushSubscription();
+    if(Notification.permission==="granted"&&sub){
+      setWebReminderStatus("Push ativo: você receberá os lembretes mesmo com o SAPECE fechado.","ok");
+    }else if(Notification.permission==="denied"){
+      setWebReminderStatus("Notificações bloqueadas pelo navegador. Libere a permissão do site para receber com o SAPECE fechado.");
+    }else{
+      setWebReminderStatus("Clique em ATIVAR LEMBRETES para autorizar o Push.");
+    }
+  }catch(_e){setWebReminderStatus("Não foi possível conferir o Push neste navegador.");}
+}
+function showWebReminder(message){
+  const box=$("#webReminderFlash"),text=$("#webReminderFlashText");
+  if(text)text.textContent=message;
+  if(box){box.classList.remove("hidden");box.scrollIntoView?.({behavior:"smooth",block:"nearest"});}
+}
+function checkWebDailyReminders(){
+  if(profile?.role!=="rep"||!webRemindersEnabled())return;
+  const now=new Date();
+  for(const r of WEB_DAILY_REMINDERS){
+    if(now.getHours()!==r.hour||now.getMinutes()!==r.minute)continue;
+    const firedKey=`sapece_web_reminder_fired_${user?.id||"user"}_${today()}_${r.key}`;
+    if(localStorage.getItem(firedKey)==="1")continue;
+    localStorage.setItem(firedKey,"1");
+    showWebReminder(r.message);
+  }
+}
+function startWebDailyReminderScheduler(){
+  if(webReminderTimer){clearInterval(webReminderTimer);webReminderTimer=null;}
+  renderWebReminderState();
+  checkWebDailyReminders();
+  webReminderTimer=setInterval(checkWebDailyReminders,15000);
+}
+async function toggleWebDailyReminders(){
+  const btn=$("#webReminderToggleBtn");
+  if(btn)btn.disabled=true;
+  try{
+    if(webRemindersEnabled()){
+      await disablePersistentWebPush();
+      setWebReminderStatus("Lembretes desativados neste navegador.","ok");
+    }else{
+      await enablePersistentWebPush();
+      setWebReminderStatus("Push ativado. Os lembretes chegarão mesmo com o SAPECE fechado.","ok");
+    }
+  }catch(err){
+    console.error("Web Push:",err);
+    setWebReminderStatus("Não foi possível ativar o Push: "+(err?.message||err));
+  }finally{
+    if(btn)btn.disabled=false;
+    await renderWebReminderState();
+    startWebDailyReminderScheduler();
+  }
 }
 
 function previousDateISO(){
@@ -563,6 +693,7 @@ async function boot(){
     await loadRep();
     enableAutomaticTablePagination();
     await maybeShowTomorrowCommissionAlert();
+    startWebDailyReminderScheduler();
   }
 }
 
@@ -586,24 +717,55 @@ $("#forcePasswordForm")?.addEventListener("submit",async e=>{
   await loadProfile();setTimeout(()=>boot(),600);
 });
 
-$("#logoutBtn").addEventListener("click",async()=>{await sb.auth.signOut();await boot();});
+$("#logoutBtn").addEventListener("click",async()=>{if(webReminderTimer){clearInterval(webReminderTimer);webReminderTimer=null;}await sb.auth.signOut();await boot();});
 
 
 
 function setRepTab(tab){
-  const tabs={sales:"#repSalesTab",commission:"#repCommissionTab",agenda:"#repAgendaTab",clients:"#repClientBaseTab"};
+  const tabs={sales:"#repSalesTab",commission:"#repCommissionTab",agenda:"#repAgendaTab",clients:"#repClientBaseTab",mobile:"#repMobileTab"};
   Object.entries(tabs).forEach(([key,sel])=>$(sel)?.classList.toggle("hidden",key!==tab));
-  const nav={sales:"#repNavSales",commission:"#repNavCommission",agenda:"#repNavAgenda",clients:"#repNavClients"};
+  const nav={sales:"#repNavSales",commission:"#repNavCommission",agenda:"#repNavAgenda",clients:"#repNavClients",mobile:"#repNavMobile"};
   Object.entries(nav).forEach(([key,sel])=>$(sel)?.classList.toggle("active",key===tab));
   if(tab==="clients") loadClientBase();
   if(tab==="commission") loadRepCommissionTracking();
   if(tab==="agenda") loadRepAgenda();
+  if(tab==="mobile") loadMobileDownloadTab();
 }
 
 $("#repNavSales")?.addEventListener("click",()=>setRepTab("sales"));
 $("#repNavCommission")?.addEventListener("click",()=>setRepTab("commission"));
 $("#repNavAgenda")?.addEventListener("click",()=>setRepTab("agenda"));
 $("#repNavClients")?.addEventListener("click",()=>setRepTab("clients"));
+$("#repNavMobile")?.addEventListener("click",()=>setRepTab("mobile"));
+function loadMobileDownloadTab(){
+  const cfg=window.APP_CONFIG||{};
+  const url=String(cfg.MOBILE_APK_URL||"").trim();
+  const version=String(cfg.MOBILE_VERSION||"—").trim();
+  const btn=$("#mobileDownloadBtn");
+  const msg=$("#mobileDownloadMsg");
+  if($("#mobileVersionLabel")) $("#mobileVersionLabel").textContent=version;
+  if(!btn) return;
+  if(/^https:\/\//i.test(url)){
+    btn.href=url;
+    btn.classList.remove("is-disabled");
+    btn.removeAttribute("aria-disabled");
+    btn.textContent="BAIXAR SAPECE MOBILE";
+    if(msg){msg.textContent="Download oficial disponível.";msg.className="msg ok";}
+  }else{
+    btn.href="#";
+    btn.classList.add("is-disabled");
+    btn.setAttribute("aria-disabled","true");
+    btn.textContent="DOWNLOAD EM BREVE";
+    if(msg){msg.textContent="O link do APK ainda não foi configurado pelo administrador.";msg.className="msg";}
+  }
+}
+
+$("#mobileDownloadBtn")?.addEventListener("click",e=>{
+  if(e.currentTarget.getAttribute("aria-disabled")==="true") e.preventDefault();
+});
+$("#webReminderToggleBtn")?.addEventListener("click",toggleWebDailyReminders);
+$("#webReminderFlashClose")?.addEventListener("click",()=>$("#webReminderFlash")?.classList.add("hidden"));
+
 $("#refreshActionCenterBtn")?.addEventListener("click",()=>loadRepActionCenter());
 $("#actionPendingOrdersBtn")?.addEventListener("click",()=>{setRepTab("sales");$("#repOrdersCard")?.scrollIntoView({behavior:"smooth",block:"start"});});
 $("#actionTomorrowAgendaBtn")?.addEventListener("click",()=>setRepTab("agenda"));

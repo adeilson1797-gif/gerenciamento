@@ -73,6 +73,7 @@
           <button id="repNavCommission" class="rep-nav-btn" type="button">💰 Comissões</button>
           <button id="repNavAgenda" class="rep-nav-btn" type="button">📅 Agenda</button>
           <button id="repNavClients" class="rep-nav-btn" type="button">👥 Base Clientes</button>
+          <button id="repNavMobile" class="rep-nav-btn" type="button">📱 SAPECE Mobile</button>
         </aside>
         <div class="rep-main-content">
           <div id="repSalesTab">
@@ -124,6 +125,27 @@
           <button class="action-center-item warning" id="actionOverdueCommissionBtn" type="button"><span>Comissões vencidas</span><strong id="actionOverdueCommission">0</strong><small id="actionOverdueCommissionValue">Nenhuma vencida</small></button>
           <div class="action-center-item status-only"><span>Fechamento de hoje</span><strong id="actionTodayClosure">PENDENTE</strong><small id="actionTodayClosureHint">Finalize ao terminar os pedidos</small></div>
         </div>
+      </div>
+
+      <div id="webReminderCard" class="card web-reminder-card">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">LEMBRETES DIÁRIOS</span>
+            <h2>Notificações do SAPECE</h2>
+            <p class="muted">Receba lembretes às 18:00, 18:30 e 19:00 mesmo com o SAPECE fechado. Ative uma vez neste navegador.</p>
+          </div>
+          <button id="webReminderToggleBtn" class="btn btn-secondary btn-xs" type="button">ATIVAR LEMBRETES</button>
+        </div>
+        <div class="web-reminder-times">
+          <span><strong>18:00</strong> Atualize O SAPECE E MANTENHA O SISTEMA EM DIA</span>
+          <span><strong>18:30</strong> Atualize as vendas no SAPECE</span>
+          <span><strong>19:00</strong> ATUALIZE AS VENDAS NO SAPECE E TENHA UMA OTIMA NOITE DE DESCANSO</span>
+        </div>
+        <p id="webReminderStatus" class="msg"></p>
+      </div>
+      <div id="webReminderFlash" class="web-reminder-flash hidden" role="status" aria-live="assertive">
+        <div><strong>🔔 SAPECE</strong><span id="webReminderFlashText"></span></div>
+        <button id="webReminderFlashClose" type="button" aria-label="Fechar lembrete">×</button>
       </div>
 
       <div id="repOrdersCard" class="card">
@@ -506,6 +528,39 @@
                   <tbody id="clientBaseTable"></tbody>
                 </table>
               </div>
+            </div>
+          </div>
+
+          <div id="repMobileTab" class="hidden">
+            <div class="hero split">
+              <div>
+                <span class="eyebrow">SAPECE MOBILE</span>
+                <h1>Aplicativo para Android</h1>
+                <p class="muted">Baixe a versão mobile do SAPECE para acompanhar pedidos, agenda, clientes, comissões e vendas diretamente no celular.</p>
+              </div>
+            </div>
+
+            <div class="card mobile-download-card">
+              <div class="mobile-download-icon" aria-hidden="true">📱</div>
+              <div class="mobile-download-content">
+                <span class="eyebrow">ANDROID</span>
+                <h2>SAPECE Mobile</h2>
+                <p class="muted">Versão disponível: <strong id="mobileVersionLabel">—</strong></p>
+                <p>Instale o aplicativo oficial do SAPECE no seu Android. O APK utiliza o mesmo login e a mesma base de dados da versão web.</p>
+                <a id="mobileDownloadBtn" class="btn btn-primary mobile-download-btn" href="#" target="_blank" rel="noopener noreferrer">BAIXAR SAPECE MOBILE</a>
+                <p id="mobileDownloadMsg" class="msg"></p>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head"><div><h2>Como instalar</h2><p class="muted">Após baixar o APK no Android:</p></div></div>
+              <ol class="mobile-install-steps">
+                <li>Abra o arquivo APK baixado.</li>
+                <li>Se o Android solicitar, permita a instalação de aplicativos dessa fonte.</li>
+                <li>Confirme a instalação ou atualização do SAPECE.</li>
+                <li>Abra o aplicativo e entre com seu usuário normal do SAPECE.</li>
+              </ol>
+              <p class="muted"><strong>Importante:</strong> use apenas o link disponível dentro do próprio SAPECE para evitar versões não oficiais.</p>
             </div>
           </div>
         </div>

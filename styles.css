@@ -634,3 +634,25 @@ textarea { text-transform: uppercase; }
 
 /* SAPECE v6.4.0 */
 .sku-month-compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;padding:14px;border:1px solid var(--line,#dbe4de);border-radius:14px;background:#f8fbf9}.sku-month-compare>div{display:flex;flex-direction:column;gap:4px}.sku-month-compare span{font-size:.78rem;color:#66756d}.sku-month-compare strong{font-size:1.05rem}.sku-month-compare strong.positive{color:#157347}.sku-month-compare strong.negative{color:#b42318}.client-history-extra{margin-top:12px}@media(max-width:720px){.sku-month-compare{grid-template-columns:1fr}.client-history-extra{grid-template-columns:1fr}}
+
+
+/* SAPECE v6.4.2 — aba SAPECE Mobile */
+.mobile-download-card{display:flex;align-items:center;gap:28px;padding:28px}
+.mobile-download-icon{width:104px;height:104px;min-width:104px;border-radius:26px;display:grid;place-items:center;font-size:54px;background:linear-gradient(145deg,#e8f7ef,#dcecf8);border:1px solid var(--border,#d9e5df)}
+.mobile-download-content{min-width:0;flex:1}
+.mobile-download-content h2{margin:4px 0 8px}
+.mobile-download-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px}
+.mobile-download-btn.is-disabled{opacity:.55;cursor:not-allowed;pointer-events:none}
+.mobile-install-steps{margin:0;padding-left:24px;display:grid;gap:10px}
+@media(max-width:700px){.mobile-download-card{align-items:flex-start;gap:16px;padding:20px}.mobile-download-icon{width:72px;height:72px;min-width:72px;font-size:38px;border-radius:20px}.mobile-download-btn{width:100%}}
+
+
+/* v6.4.3 — lembretes diários no SAPECE Web */
+.web-reminder-card{border-left:4px solid #0b7a43}
+.web-reminder-times{display:grid;gap:8px;margin-top:10px}
+.web-reminder-times span{display:block;padding:10px 12px;border:1px solid var(--border,#dfe7e2);border-radius:12px;background:#f8fbf9;color:#314139}
+.web-reminder-times strong{display:inline-block;min-width:52px;color:#0b6b3a}
+.web-reminder-flash{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin:0 0 16px;border-radius:14px;background:#fff7dc;border:1px solid #e6b84f;color:#5d4300}
+.web-reminder-flash>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.web-reminder-flash button{border:0;background:transparent;font-size:26px;line-height:1;cursor:pointer;color:inherit;padding:4px 8px}
+@media(max-width:640px){.web-reminder-times span{font-size:14px}.web-reminder-card .section-head{align-items:flex-start}.web-reminder-card .section-head .btn{width:100%;margin-top:8px}}

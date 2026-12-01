@@ -1,3 +1,26 @@
+# SAPECE v6.4.4 — Web Push persistente
+
+- Lembretes Web Push funcionam mesmo com o SAPECE fechado, após autorização do navegador.
+- Horários: 18:00, 18:30 e 19:00 (America/Fortaleza).
+- Service Worker: `sw.js`.
+- Assinaturas armazenadas em `web_push_subscriptions` com RLS.
+- Disparos realizados por Supabase Cron + Edge Function `send-web-push-reminders`.
+
+# SAPECE v6.4.3 — Lembretes diários no sistema web
+
+- Lembretes diários às 18:00, 18:30 e 19:00 para representantes.
+- Notificação do navegador quando autorizada e aviso interno como fallback.
+- Ativação/desativação por navegador, salva localmente para cada usuário.
+- Na versão web, os lembretes dependem de o SAPECE estar aberto; para notificar com o navegador fechado é necessário Web Push/servidor.
+
+# SAPECE v6.4.2 — Aba de download do SAPECE Mobile
+
+- Nova aba “SAPECE Mobile” no menu do representante.
+- Link do APK configurável em `config.js` pela chave `MOBILE_APK_URL`.
+- Versão exibida configurável por `MOBILE_VERSION`.
+- Botão fica bloqueado com aviso até existir uma URL HTTPS válida.
+- Instruções de instalação do APK dentro do sistema.
+
 # SAPECE v6.4.1 — revisão final
 
 - Ajustada a validação de CNPJ x Razão Social para não considerar como conflito diferenças apenas de acentuação, pontuação e sufixos empresariais como LTDA/ME/EPP/EIRELI quando o CNPJ é o mesmo.
