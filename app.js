@@ -696,8 +696,8 @@ $("#repNavClients")?.addEventListener("click",()=>setRepTab("clients"));
 $("#repNavMobile")?.addEventListener("click",()=>setRepTab("mobile"));
 function loadMobileDownloadTab(){
   const cfg=window.APP_CONFIG||{};
-  const url=String(cfg.MOBILE_APK_URL||"").trim();
-  const version=String(cfg.MOBILE_VERSION||"—").trim();
+  const url=String(cfg.MOBILE_APK_URL||"https://github.com/adeilson1797-gif/gerenciamento/releases/download/v1.1.1/sapece.apk").trim();
+  const version=String(cfg.MOBILE_VERSION||"1.1.1").trim();
   const btn=$("#mobileDownloadBtn");
   const msg=$("#mobileDownloadMsg");
   if($("#mobileVersionLabel")) $("#mobileVersionLabel").textContent=version;
