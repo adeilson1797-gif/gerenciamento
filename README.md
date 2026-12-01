@@ -1,3 +1,10 @@
+# SAPECE v6.4.5 — Push sem lembrete interno
+
+- Removido o card visual de lembretes do painel do representante.
+- Removido o aviso interno/flash nos horários 18:00, 18:30 e 19:00.
+- Web Push persistente continua ativo via Supabase Cron + Edge Function.
+- Controle discreto “🔔 Push” no topo permite ativar/desativar notificações.
+
 # SAPECE v6.4.4 — Web Push persistente
 
 - Lembretes Web Push funcionam mesmo com o SAPECE fechado, após autorização do navegador.

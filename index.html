@@ -21,6 +21,7 @@
     </div>
     <div class="top-actions">
       <span id="sessionName"></span>
+      <button id="webPushBtn" class="btn btn-outline hidden" type="button" title="Ativar ou desativar notificações Push">🔔 Push</button>
       <button id="resetPanelBtn" class="btn btn-danger hidden" type="button">RESET PAINEL</button>
       <button id="logoutBtn" class="btn btn-outline hidden">Sair</button>
       <span id="resetPanelMsg" class="msg top-reset-msg"></span>
@@ -125,27 +126,6 @@
           <button class="action-center-item warning" id="actionOverdueCommissionBtn" type="button"><span>Comissões vencidas</span><strong id="actionOverdueCommission">0</strong><small id="actionOverdueCommissionValue">Nenhuma vencida</small></button>
           <div class="action-center-item status-only"><span>Fechamento de hoje</span><strong id="actionTodayClosure">PENDENTE</strong><small id="actionTodayClosureHint">Finalize ao terminar os pedidos</small></div>
         </div>
-      </div>
-
-      <div id="webReminderCard" class="card web-reminder-card">
-        <div class="section-head">
-          <div>
-            <span class="eyebrow">LEMBRETES DIÁRIOS</span>
-            <h2>Notificações do SAPECE</h2>
-            <p class="muted">Receba lembretes às 18:00, 18:30 e 19:00 mesmo com o SAPECE fechado. Ative uma vez neste navegador.</p>
-          </div>
-          <button id="webReminderToggleBtn" class="btn btn-secondary btn-xs" type="button">ATIVAR LEMBRETES</button>
-        </div>
-        <div class="web-reminder-times">
-          <span><strong>18:00</strong> Atualize O SAPECE E MANTENHA O SISTEMA EM DIA</span>
-          <span><strong>18:30</strong> Atualize as vendas no SAPECE</span>
-          <span><strong>19:00</strong> ATUALIZE AS VENDAS NO SAPECE E TENHA UMA OTIMA NOITE DE DESCANSO</span>
-        </div>
-        <p id="webReminderStatus" class="msg"></p>
-      </div>
-      <div id="webReminderFlash" class="web-reminder-flash hidden" role="status" aria-live="assertive">
-        <div><strong>🔔 SAPECE</strong><span id="webReminderFlashText"></span></div>
-        <button id="webReminderFlashClose" type="button" aria-label="Fechar lembrete">×</button>
       </div>
 
       <div id="repOrdersCard" class="card">

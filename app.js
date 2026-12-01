@@ -1,4 +1,4 @@
-// SAPECE v6.4.4 — Web Push persistente + painel comercial
+// SAPECE v6.4.5 — Web Push persistente sem lembrete interno
 
 const cfg = window.APP_CONFIG;
 const sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
@@ -43,18 +43,8 @@ function setMsg(el,text,type="error"){
   el.textContent=text||""; el.className="msg "+(text?type:"");
 }
 
-const WEB_DAILY_REMINDERS=[
-  {hour:18,minute:0,key:"1800",message:"Atualize O SAPECE E MANTENHA O SISTEMA EM DIA"},
-  {hour:18,minute:30,key:"1830",message:"Atualize as vendas no SAPECE"},
-  {hour:19,minute:0,key:"1900",message:"ATUALIZE AS VENDAS NO SAPECE E TENHA UMA OTIMA NOITE DE DESCANSO"}
-];
-let webReminderTimer=null;
 function webReminderStorageKey(){return `sapece_web_reminders_${user?.id||"guest"}`;}
 function webRemindersEnabled(){return localStorage.getItem(webReminderStorageKey())==="1";}
-function setWebReminderStatus(text,type=""){
-  const el=$("#webReminderStatus"); if(!el)return;
-  el.textContent=text||""; el.className="msg "+type;
-}
 function pushSupported(){return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;}
 function urlBase64ToUint8Array(base64String){
   const padding="=".repeat((4-base64String.length%4)%4);
@@ -91,10 +81,7 @@ async function enablePersistentWebPush(){
   const reg=await getSapeceServiceWorker();
   let sub=await reg.pushManager.getSubscription();
   if(!sub){
-    sub=await reg.pushManager.subscribe({
-      userVisibleOnly:true,
-      applicationServerKey:urlBase64ToUint8Array(window.APP_CONFIG.WEB_PUSH_PUBLIC_KEY)
-    });
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(window.APP_CONFIG.WEB_PUSH_PUBLIC_KEY)});
   }
   await savePushSubscription(sub);
   localStorage.setItem(webReminderStorageKey(),"1");
@@ -110,66 +97,36 @@ async function disablePersistentWebPush(){
   }catch(err){console.warn("Desativar Web Push:",err);}
   localStorage.setItem(webReminderStorageKey(),"0");
 }
-async function renderWebReminderState(){
-  const card=$("#webReminderCard"),btn=$("#webReminderToggleBtn");
-  if(card)card.classList.toggle("hidden",window.APP_CONFIG?.WEB_REMINDERS_ENABLED===false);
+async function renderWebPushButton(){
+  const btn=$("#webPushBtn");
   if(!btn)return;
-  const enabled=webRemindersEnabled();
-  btn.textContent=enabled?"DESATIVAR LEMBRETES":"ATIVAR LEMBRETES";
-  btn.classList.toggle("btn-secondary",!enabled);btn.classList.toggle("btn-light",enabled);
-  if(!enabled){setWebReminderStatus("Lembretes desativados neste navegador.");return;}
-  if(!pushSupported()){setWebReminderStatus("Lembretes locais ativos apenas com o SAPECE aberto. Este navegador não suporta Web Push.");return;}
-  try{
-    const sub=await getCurrentPushSubscription();
-    if(Notification.permission==="granted"&&sub){
-      setWebReminderStatus("Push ativo: você receberá os lembretes mesmo com o SAPECE fechado.","ok");
-    }else if(Notification.permission==="denied"){
-      setWebReminderStatus("Notificações bloqueadas pelo navegador. Libere a permissão do site para receber com o SAPECE fechado.");
-    }else{
-      setWebReminderStatus("Clique em ATIVAR LEMBRETES para autorizar o Push.");
-    }
-  }catch(_e){setWebReminderStatus("Não foi possível conferir o Push neste navegador.");}
-}
-function showWebReminder(message){
-  const box=$("#webReminderFlash"),text=$("#webReminderFlashText");
-  if(text)text.textContent=message;
-  if(box){box.classList.remove("hidden");box.scrollIntoView?.({behavior:"smooth",block:"nearest"});}
-}
-function checkWebDailyReminders(){
-  if(profile?.role!=="rep"||!webRemindersEnabled())return;
-  const now=new Date();
-  for(const r of WEB_DAILY_REMINDERS){
-    if(now.getHours()!==r.hour||now.getMinutes()!==r.minute)continue;
-    const firedKey=`sapece_web_reminder_fired_${user?.id||"user"}_${today()}_${r.key}`;
-    if(localStorage.getItem(firedKey)==="1")continue;
-    localStorage.setItem(firedKey,"1");
-    showWebReminder(r.message);
+  const isRep=profile?.role==="rep";
+  btn.classList.toggle("hidden",!isRep);
+  if(!isRep)return;
+  let enabled=webRemindersEnabled();
+  if(enabled && pushSupported()){
+    try{enabled=Notification.permission==="granted" && !!(await getCurrentPushSubscription());}catch(_e){}
   }
+  btn.textContent=enabled?"🔔 Push ativo":"🔕 Ativar Push";
+  btn.title=enabled?"Desativar notificações Push":"Ativar notificações Push";
 }
-function startWebDailyReminderScheduler(){
-  if(webReminderTimer){clearInterval(webReminderTimer);webReminderTimer=null;}
-  renderWebReminderState();
-  checkWebDailyReminders();
-  webReminderTimer=setInterval(checkWebDailyReminders,15000);
-}
-async function toggleWebDailyReminders(){
-  const btn=$("#webReminderToggleBtn");
+async function toggleWebPush(){
+  const btn=$("#webPushBtn");
   if(btn)btn.disabled=true;
   try{
     if(webRemindersEnabled()){
       await disablePersistentWebPush();
-      setWebReminderStatus("Lembretes desativados neste navegador.","ok");
+      alert("Notificações Push desativadas neste navegador.");
     }else{
       await enablePersistentWebPush();
-      setWebReminderStatus("Push ativado. Os lembretes chegarão mesmo com o SAPECE fechado.","ok");
+      alert("Notificações Push ativadas. Você receberá os lembretes mesmo com o SAPECE fechado.");
     }
   }catch(err){
     console.error("Web Push:",err);
-    setWebReminderStatus("Não foi possível ativar o Push: "+(err?.message||err));
+    alert("Não foi possível alterar o Push: "+(err?.message||err));
   }finally{
     if(btn)btn.disabled=false;
-    await renderWebReminderState();
-    startWebDailyReminderScheduler();
+    await renderWebPushButton();
   }
 }
 
@@ -693,7 +650,7 @@ async function boot(){
     await loadRep();
     enableAutomaticTablePagination();
     await maybeShowTomorrowCommissionAlert();
-    startWebDailyReminderScheduler();
+    await renderWebPushButton();
   }
 }
 
@@ -717,7 +674,7 @@ $("#forcePasswordForm")?.addEventListener("submit",async e=>{
   await loadProfile();setTimeout(()=>boot(),600);
 });
 
-$("#logoutBtn").addEventListener("click",async()=>{if(webReminderTimer){clearInterval(webReminderTimer);webReminderTimer=null;}await sb.auth.signOut();await boot();});
+$("#logoutBtn").addEventListener("click",async()=>{await sb.auth.signOut();await boot();});
 
 
 
@@ -763,8 +720,7 @@ function loadMobileDownloadTab(){
 $("#mobileDownloadBtn")?.addEventListener("click",e=>{
   if(e.currentTarget.getAttribute("aria-disabled")==="true") e.preventDefault();
 });
-$("#webReminderToggleBtn")?.addEventListener("click",toggleWebDailyReminders);
-$("#webReminderFlashClose")?.addEventListener("click",()=>$("#webReminderFlash")?.classList.add("hidden"));
+$("#webPushBtn")?.addEventListener("click",toggleWebPush);
 
 $("#refreshActionCenterBtn")?.addEventListener("click",()=>loadRepActionCenter());
 $("#actionPendingOrdersBtn")?.addEventListener("click",()=>{setRepTab("sales");$("#repOrdersCard")?.scrollIntoView({behavior:"smooth",block:"start"});});
