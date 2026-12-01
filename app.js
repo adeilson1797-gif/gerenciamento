@@ -1,4 +1,4 @@
-// SAPECE v6.4.0 — painel comercial inteligente + histórico de cliente aprimorado
+// SAPECE v6.4.1 — revisão final de conflitos + painel comercial
 
 const cfg = window.APP_CONFIG;
 const sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
@@ -19,6 +19,12 @@ function normalizeLegalName(value){
     .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .replace(/[^\p{L}\p{N}]+/gu," ")
     .trim().replace(/\s+/g," ").toUpperCase();
+}
+function normalizeLegalNameCore(value){
+  const suffixes=new Set(["LTDA","ME","EPP","EIRELI","SA","S/A","S A","SLU"]);
+  const parts=normalizeLegalName(value).split(" ").filter(Boolean);
+  while(parts.length && suffixes.has(parts[parts.length-1])) parts.pop();
+  return parts.join(" ");
 }
 
 
@@ -716,7 +722,10 @@ function findBaseConflict(cnpj,legalName){
 
   // CNPJ é a chave principal do cliente. Redes podem ter matriz e filiais com a mesma Razão Social.
   if(byCnpj){
-    if(normalizeLegalName(byCnpj.legal_name)!==normalizedName){
+    const baseName=normalizeLegalName(byCnpj.legal_name);
+    const baseCore=normalizeLegalNameCore(byCnpj.legal_name);
+    const informedCore=normalizeLegalNameCore(legalName);
+    if(baseName!==normalizedName && baseCore!==informedCore){
       return {type:"cnpj_name",base:byCnpj,message:`O CNPJ ${formatCNPJ(normalizedCnpj)} está cadastrado na Base como "${byCnpj.legal_name}".`};
     }
     return null;
@@ -743,7 +752,7 @@ function renderClientBaseConflicts(customers,orders){
 
   const seen=new Set();
   const conflicts=raw.filter(c=>{
-    const key=[c.origin,normalizeCNPJ(c.cnpj),normalizeLegalName(c.legal_name),c.type,c.base?.id].join("|");
+    const key=[normalizeCNPJ(c.cnpj),normalizeLegalNameCore(c.legal_name),c.type,c.base?.id].join("|");
     if(seen.has(key))return false;
     seen.add(key);return true;
   });

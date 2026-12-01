@@ -1,3 +1,9 @@
+# SAPECE v6.4.1 — revisão final
+
+- Ajustada a validação de CNPJ x Razão Social para não considerar como conflito diferenças apenas de acentuação, pontuação e sufixos empresariais como LTDA/ME/EPP/EIRELI quando o CNPJ é o mesmo.
+- Removida duplicação visual do mesmo conflito entre “Cadastro de pedidos” e “Pedido”.
+- Mantidas as melhorias da v6.4.0: Central de Pendências, histórico do cliente, horizontalização, comissões e fechamento aprimorado.
+
 # SAPECE v6.4.0 — Painel Comercial Inteligente
 
 Atualização baseada na v6.3.9.
