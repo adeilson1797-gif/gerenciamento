@@ -1,4 +1,4 @@
-// SAPECE v6.3.6 — senha somente pelo ADM + fechamento sem venda
+// SAPECE v6.4.0 — painel comercial inteligente + histórico de cliente aprimorado
 
 const cfg = window.APP_CONFIG;
 const sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
@@ -210,6 +210,44 @@ async function maybeShowTomorrowCommissionAlert(){
     alert(`⚠️ COMISSÕES PARA PAGAR AMANHÃ\n\n${due.length} item(ns) com pagamento previsto para ${tomorrow.split("-").reverse().join("/")}.\nTotal previsto: ${money(total)}\n\nAcesse a guia Comissões para conferir.`);
   }catch(err){
     console.error("Alerta de comissão:",err);
+  }
+}
+
+async function loadRepActionCenter(){
+  if(profile?.role!=="rep"||!user)return;
+  try{
+    const todayStr=today(),tomorrow=tomorrowISODate();
+    const [{data:tracking,error:tErr},{data:agenda,error:aErr},{data:commissionItems,error:iErr}]=await Promise.all([
+      sb.from("commission_payment_tracking").select("id,campaign_item_id,due_date,payment_status").eq("user_id",user.id),
+      sb.from("rep_agenda").select("id,visit_date,status").eq("user_id",user.id).in("status",["pending"]),
+      sb.from("order_campaign_items").select("id,quantity,commission_value").eq("user_id",user.id)
+    ]);
+    if(tErr||aErr||iErr)throw (tErr||aErr||iErr);
+    const todayOrders=(repOrdersCache||[]).filter(o=>o.order_date===todayStr);
+    const standby=todayOrders.filter(o=>!o.finalized_at).length;
+    const commissionItemMap=Object.fromEntries((commissionItems||[]).map(i=>[String(i.id),i]));
+    const tomorrowRows=(tracking||[]).filter(r=>r.due_date===tomorrow&&r.payment_status!=="paid");
+    const overdueRows=(tracking||[]).filter(r=>r.due_date<todayStr&&r.payment_status!=="paid");
+    const tomorrowCommissions=tomorrowRows.length;
+    const overdue=overdueRows.length;
+    const tomorrowCommissionValue=tomorrowRows.reduce((s,r)=>s+commissionLineTotal(commissionItemMap[String(r.campaign_item_id)]||{}),0);
+    const overdueCommissionValue=overdueRows.reduce((s,r)=>s+commissionLineTotal(commissionItemMap[String(r.campaign_item_id)]||{}),0);
+    const tomorrowAgenda=(agenda||[]).filter(r=>r.visit_date===tomorrow).length;
+    const closure=(repDayClosuresCache||[]).find(c=>c.sale_date===todayStr);
+
+    $("#actionPendingOrders").textContent=String(standby);
+    $("#actionTomorrowAgenda").textContent=String(tomorrowAgenda);
+    $("#actionTomorrowCommission").textContent=String(tomorrowCommissions);
+    $("#actionTomorrowCommissionValue").textContent=tomorrowCommissions?money(tomorrowCommissionValue):"Sem pagamento previsto";
+    $("#actionOverdueCommission").textContent=String(overdue);
+    $("#actionOverdueCommissionValue").textContent=overdue?money(overdueCommissionValue):"Nenhuma vencida";
+    $("#actionTodayClosure").textContent=closure?"FINALIZADO":"PENDENTE";
+    $("#actionTodayClosureHint").textContent=closure
+      ? (closure.closure_type==="no_sale"?"Dia encerrado sem vendas":"Fechamento confirmado")
+      : (standby?`${standby} pedido(s) aguardando fechamento`:"Finalize o dia ao concluir as visitas");
+    $("#repActionCenter")?.classList.toggle("has-alert",overdue>0||standby>0||!closure);
+  }catch(err){
+    console.error("Central de pendências:",err);
   }
 }
 
@@ -560,6 +598,11 @@ $("#repNavSales")?.addEventListener("click",()=>setRepTab("sales"));
 $("#repNavCommission")?.addEventListener("click",()=>setRepTab("commission"));
 $("#repNavAgenda")?.addEventListener("click",()=>setRepTab("agenda"));
 $("#repNavClients")?.addEventListener("click",()=>setRepTab("clients"));
+$("#refreshActionCenterBtn")?.addEventListener("click",()=>loadRepActionCenter());
+$("#actionPendingOrdersBtn")?.addEventListener("click",()=>{setRepTab("sales");$("#repOrdersCard")?.scrollIntoView({behavior:"smooth",block:"start"});});
+$("#actionTomorrowAgendaBtn")?.addEventListener("click",()=>setRepTab("agenda"));
+$("#actionTomorrowCommissionBtn")?.addEventListener("click",()=>setRepTab("commission"));
+$("#actionOverdueCommissionBtn")?.addEventListener("click",()=>setRepTab("commission"));
 
 function resetClientBaseForm(){
   $("#clientBaseEditId").value="";
@@ -1088,9 +1131,12 @@ async function loadRepOrders(){
       <td>${o.finalized_at
         ? `<span class="locked-sale-badge">✅ Finalizado</span>`
         : `<span class="standby-sale-badge">⏳ Standby</span>`}</td>
-      <td>${o.finalized_at
-        ? '<span class="muted">—</span>'
-        : `<button class="btn btn-xs btn-light danger" type="button" onclick="deleteRepPendingOrder(${o.id})">Apagar</button>`}</td>
+      <td><div class="action-row">
+        <button class="btn btn-xs btn-light" type="button" onclick="openClientHistory('${o.cnpj}')">Histórico</button>
+        ${o.finalized_at
+          ? ''
+          : `<button class="btn btn-xs btn-light danger" type="button" onclick="deleteRepPendingOrder(${o.id})">Apagar</button>`}
+      </div></td>
     </tr>`;
   }).join("")||`<tr><td colspan="13">Nenhum pedido registrado no período selecionado.</td></tr>`;
 
@@ -1099,11 +1145,40 @@ async function loadRepOrders(){
   $("#repSkuTotal").textContent=String(skuTotal);
   $("#repSkuOrders").textContent=String(finalizedOrders.length);
   $("#repSkuAverage").textContent=finalizedOrders.length?(skuTotal/finalizedOrders.length).toFixed(1).replace(".",","):"0,0";
+  $("#repSkuBand1").textContent=String(finalizedOrders.filter(o=>Number(o.sku_count||0)===1).length);
+  $("#repSkuBand23").textContent=String(finalizedOrders.filter(o=>Number(o.sku_count||0)>=2&&Number(o.sku_count||0)<=3).length);
+  $("#repSkuBand45").textContent=String(finalizedOrders.filter(o=>Number(o.sku_count||0)>=4&&Number(o.sku_count||0)<=5).length);
+  $("#repSkuBand6").textContent=String(finalizedOrders.filter(o=>Number(o.sku_count||0)>=6).length);
+  loadSkuMonthComparison().catch(err=>console.error("Comparativo SKUs:",err));
 
   try{renderRepCnpjRanking();}catch(err){console.error("Ranking CNPJ:",err);}
   renderCurrentOrderConflicts();
   renderDayFinalizationState();
   loadOrderCampaignItems($("#orderDate")?.value||today()).catch(err=>console.error("Campanhas:",err));
+  await loadRepActionCenter();
+}
+
+
+async function loadSkuMonthComparison(){
+  if(!user||profile?.role!=="rep"||!$("#repSkuMonthCompare"))return;
+  const current=monthNow();
+  const [y,m]=current.split("-").map(Number);
+  const prevDate=new Date(y,m-2,1);
+  const prev=`${prevDate.getFullYear()}-${String(prevDate.getMonth()+1).padStart(2,"0")}`;
+  const ranges=[defaultRangeForMonth(current),defaultRangeForMonth(prev)];
+  const [{data:curr,error:cErr},{data:previous,error:pErr}]=await Promise.all([
+    sb.from("sales_orders").select("sku_count").eq("user_id",user.id).gte("order_date",ranges[0].start).lte("order_date",ranges[0].end).not("finalized_at","is",null),
+    sb.from("sales_orders").select("sku_count").eq("user_id",user.id).gte("order_date",ranges[1].start).lte("order_date",ranges[1].end).not("finalized_at","is",null)
+  ]);
+  if(cErr||pErr)throw (cErr||pErr);
+  const avg=rows=>rows?.length?rows.reduce((s,r)=>s+Number(r.sku_count||0),0)/rows.length:0;
+  const currentAvg=avg(curr||[]),previousAvg=avg(previous||[]);
+  const delta=previousAvg>0?((currentAvg-previousAvg)/previousAvg)*100:null;
+  $("#repSkuCurrentMonthAvg").textContent=currentAvg.toFixed(1).replace(".",",");
+  $("#repSkuPreviousMonthAvg").textContent=previousAvg.toFixed(1).replace(".",",");
+  $("#repSkuMonthCompare").textContent=delta===null?"Sem base no mês anterior":`${delta>=0?"+":""}${delta.toFixed(1).replace(".",",")}% vs mês anterior`;
+  $("#repSkuMonthCompare").classList.toggle("positive",delta!==null&&delta>=0);
+  $("#repSkuMonthCompare").classList.toggle("negative",delta!==null&&delta<0);
 }
 
 
@@ -1153,11 +1228,14 @@ function selectedDaySummary(){
   const closure=(repDayClosuresCache||[]).find(c=>c.sale_date===dateStr);
   const relevant=closure?finalized:pending;
   const orderIds=new Set(relevant.map(o=>String(o.id)));
-  let campaignQty=0;
+  let campaignQty=0,commissionTotal=0;
   Object.entries(repOrderCampaignMap||{}).forEach(([orderId,rows])=>{
-    if(orderIds.has(String(orderId))) campaignQty+=(rows||[]).reduce((s,r)=>s+Number(r.quantity||0),0);
+    if(orderIds.has(String(orderId))){
+      campaignQty+=(rows||[]).reduce((s,r)=>s+Number(r.quantity||0),0);
+      commissionTotal+=(rows||[]).reduce((s,r)=>s+commissionLineTotal(r),0);
+    }
   });
-  return {dateStr,orders,pending,finalized,closure,relevant,campaignQty,total:relevant.reduce((s,o)=>s+Number(o.amount||0),0),skus:relevant.reduce((s,o)=>s+Number(o.sku_count||0),0)};
+  return {dateStr,orders,pending,finalized,closure,relevant,campaignQty,commissionTotal,total:relevant.reduce((s,o)=>s+Number(o.amount||0),0),skus:relevant.reduce((s,o)=>s+Number(o.sku_count||0),0)};
 }
 
 function renderDayFinalizationState(){
@@ -1170,6 +1248,7 @@ function renderDayFinalizationState(){
   $("#dayFinalizeTotal").textContent=money(s.total);
   $("#dayFinalizeSkus").textContent=String(s.skus);
   $("#dayFinalizeCampaign").textContent=`${s.campaignQty} un.`;
+  $("#dayFinalizeCommission").textContent=money(s.commissionTotal||0);
   setOrderFormLockedForDate(Boolean(s.closure));
 
   card.classList.toggle("is-finalized",Boolean(s.closure));
@@ -1641,7 +1720,7 @@ $("#finalizeDayBtn")?.addEventListener("click",async()=>{
   if(s.closure)return;
   if(!s.pending.length)return setMsg($("#finalizeDayMsg"),"Não há pedidos em standby para finalizar.");
 
-  const ok=confirm(`Confirmar o fechamento de ${s.dateStr.split("-").reverse().join("/")} com ${s.pending.length} pedido(s), total de ${money(s.total)} e ${s.campaignQty} unidade(s) de campanha?\n\nApós confirmar, o representante não poderá alterar esses pedidos.`);
+  const ok=confirm(`CONFIRA O FECHAMENTO DO DIA\n\nData: ${s.dateStr.split("-").reverse().join("/")}\nPedidos: ${s.pending.length}\nTotal: ${money(s.total)}\nSKUs: ${s.skus}\nItens de campanha: ${s.campaignQty} un.\nComissão gerada: ${money(s.commissionTotal||0)}\n\nApós confirmar, o representante não poderá alterar esses pedidos.`);
   if(!ok)return;
 
   const btn=$("#finalizeDayBtn");
@@ -1730,6 +1809,52 @@ $("#repExportPdfBtn")?.addEventListener("click",()=>{
   <div class="total">Total: ${money(total)}</div><script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 });
+
+window.openClientHistory=async(cnpj)=>{
+  if(!user||profile?.role!=="rep")return;
+  const normalized=normalizeCNPJ(cnpj);
+  const dialog=$("#clientHistoryDialog");
+  if(!dialog||normalized.length!==14)return;
+  $("#clientHistoryTitle").textContent="Carregando...";
+  $("#clientHistoryCnpj").textContent=formatCNPJ(normalized);
+  $("#clientHistoryTable").innerHTML='<tr><td colspan="5">Carregando histórico...</td></tr>';
+  dialog.showModal();
+  try{
+    const [{data:orders,error:oErr},{data:agenda,error:aErr}]=await Promise.all([
+      sb.from("sales_orders").select("id,order_date,legal_name,order_number,amount,sku_count,finalized_at,distributor_id").eq("user_id",user.id).eq("cnpj",normalized).order("order_date",{ascending:false}).order("created_at",{ascending:false}),
+      sb.from("rep_agenda").select("visit_date,status").eq("user_id",user.id).eq("cnpj",normalized).eq("status","pending").gte("visit_date",today()).order("visit_date",{ascending:true}).limit(1)
+    ]);
+    if(oErr||aErr)throw (oErr||aErr);
+    const rows=orders||[];
+    const finalized=rows.filter(r=>r.finalized_at);
+    const total=finalized.reduce((s,r)=>s+Number(r.amount||0),0);
+    const skuTotal=finalized.reduce((s,r)=>s+Number(r.sku_count||0),0);
+    $("#clientHistoryTitle").textContent=rows[0]?.legal_name||"CLIENTE";
+    $("#clientHistoryOrders").textContent=String(finalized.length);
+    $("#clientHistoryTotal").textContent=money(total);
+    $("#clientHistoryAverage").textContent=money(finalized.length?total/finalized.length:0);
+    $("#clientHistorySkuAvg").textContent=finalized.length?(skuTotal/finalized.length).toFixed(1).replace(".",","):"0,0";
+    const lastPurchase=finalized[0]?.order_date||"";
+    $("#clientHistoryLastPurchase").textContent=lastPurchase?lastPurchase.split("-").reverse().join("/"):"Sem compra finalizada";
+    let daysSince="—";
+    if(lastPurchase){
+      const start=new Date(`${lastPurchase}T12:00:00`),end=new Date(`${today()}T12:00:00`);
+      daysSince=String(Math.max(0,Math.floor((end-start)/86400000)));
+    }
+    $("#clientHistoryDaysSince").textContent=daysSince==="—"?daysSince:`${daysSince} dia(s)`;
+    const distCount={};
+    finalized.forEach(r=>{const key=String(r.distributor_id||""); if(key)distCount[key]=(distCount[key]||0)+1;});
+    const mainDistId=Object.entries(distCount).sort((a,b)=>b[1]-a[1])[0]?.[0];
+    $("#clientHistoryMainDistributor").textContent=mainDistId?(repOrderDistributorMap[mainDistId]||"Distribuidora"):"—";
+    $("#clientHistoryNextVisit").textContent=(agenda||[])[0]?.visit_date?String((agenda||[])[0].visit_date).split("-").reverse().join("/"):"Não agendada";
+    $("#clientHistoryTable").innerHTML=rows.slice(0,10).map(r=>`<tr><td>${r.order_date.split("-").reverse().join("/")}</td><td>${escapeHtml(r.order_number)}</td><td>${Number(r.sku_count||0)}</td><td>${money(r.amount)}</td><td>${r.finalized_at?"Finalizado":"Standby"}</td></tr>`).join("")||'<tr><td colspan="5">Nenhum pedido encontrado para este CNPJ.</td></tr>';
+  }catch(err){
+    console.error("Histórico do cliente:",err);
+    $("#clientHistoryTable").innerHTML=`<tr><td colspan="5">Não foi possível carregar: ${escapeHtml(err?.message||String(err))}</td></tr>`;
+  }
+};
+$("#closeClientHistoryBtn")?.addEventListener("click",()=>$("#clientHistoryDialog")?.close());
+$("#closeClientHistoryBottomBtn")?.addEventListener("click",()=>$("#clientHistoryDialog")?.close());
 
 async function loadRepDistributorSummary(){
   if(!user || profile?.role!=="rep") return;
@@ -1820,6 +1945,7 @@ window.saveCommissionPayment=async(id)=>{
   if(error)return setMsg($("#repCommissionMsg"),error.message);
   setMsg($("#repCommissionMsg"),"Acompanhamento da comissão salvo.","ok");
   await loadRepCommissionTracking();
+  await loadRepActionCenter();
 };
 
 async function loadRepAgenda(){
@@ -1869,6 +1995,7 @@ $("#agendaForm")?.addEventListener("submit",async e=>{
   $("#agendaLegalName").value="";$("#agendaCnpj").value="";$("#agendaNotes").value="";
   setMsg($("#agendaMsg"),"Visita adicionada à agenda.","ok");
   await loadRepAgenda();
+  await loadRepActionCenter();
 });
 
 window.saveAgendaItem=async(id)=>{
@@ -1877,12 +2004,14 @@ window.saveAgendaItem=async(id)=>{
   const {error}=await sb.from("rep_agenda").update({visit_date,status,updated_at:new Date().toISOString()}).eq("id",id).eq("user_id",user.id);
   if(error)return setMsg($("#agendaMsg"),error.message);
   setMsg($("#agendaMsg"),"Agenda atualizada.","ok");await loadRepAgenda();
+  await loadRepActionCenter();
 };
 window.deleteAgendaItem=async(id)=>{
   if(!confirm("Excluir este agendamento?"))return;
   const {error}=await sb.from("rep_agenda").delete().eq("id",id).eq("user_id",user.id);
   if(error)return setMsg($("#agendaMsg"),error.message);
   await loadRepAgenda();
+  await loadRepActionCenter();
 };
 
 $("#closeTomorrowAgendaBtn")?.addEventListener("click",()=>$("#tomorrowAgendaDialog")?.close());

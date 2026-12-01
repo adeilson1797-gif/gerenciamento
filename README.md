@@ -1,3 +1,29 @@
+# SAPECE v6.4.0 — Painel Comercial Inteligente
+
+Atualização baseada na v6.3.9.
+
+## Melhorias
+- Central de Pendências agora exibe também o valor das comissões de amanhã e das comissões vencidas.
+- Horizontalização mostra média de SKUs do mês atual, mês anterior e evolução percentual.
+- Histórico do Cliente mostra última compra, dias sem comprar, distribuidora mais utilizada e próxima visita.
+- Mantidos: pedidos em standby, exclusão de standby pelo representante, fechamento do dia, agenda, comissões, metas, Base de Clientes, CNPJ como chave principal e demais regras da v6.3.9.
+- Crédito: Desenvolvido por ESCOBAR.
+
+## Mobile
+A edição Android baseada nesta versão usa notificações locais diárias às 18:00, 18:30 e 19:00.
+
+# SAPECE v6.3.9 — Central de Pendências e inteligência comercial
+
+Melhorias adicionadas sobre a v6.3.8.4:
+
+- Central de Pendências no painel do representante: pedidos em standby, agenda de amanhã, comissões de amanhã, comissões vencidas e status do fechamento do dia.
+- Histórico rápido do cliente por CNPJ, com quantidade de pedidos, total comprado, ticket médio, média de SKUs, próxima visita e últimos pedidos.
+- Horizontalização detalhada por faixas: 1 SKU, 2–3, 4–5 e 6+ SKUs.
+- Resumo de fechamento do dia agora inclui comissão gerada e confirmação completa antes do fechamento.
+- Botão Histórico em cada pedido.
+- Crédito do sistema atualizado para “Desenvolvido por ESCOBAR”.
+- Sem alteração de schema/banco nesta versão; usa sales_orders, rep_agenda e commission_payment_tracking existentes.
+
 # SAPECE v6.3.8.2 — Exclusão de pedido em standby
 
 - Representante pode apagar somente o próprio pedido em STANDBY.

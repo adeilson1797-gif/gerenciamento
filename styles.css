@@ -607,3 +607,30 @@ textarea { text-transform: uppercase; }
 .agenda-pop-item span{font-size:13px;color:#64748b}
 .agenda-pop-empty{padding:16px;border-radius:12px;background:#eef7f1;color:#166534;font-weight:800;text-align:center}
 #repCommissionTable td small{display:block;margin-top:3px}
+
+/* SAPECE v6.3.9 — Central de Pendências, histórico do cliente e horizontalização */
+.action-center-card{border:1px solid rgba(11,107,58,.18);background:linear-gradient(135deg,#f7fcf9,#fff)}
+.action-center-card.has-alert{box-shadow:0 12px 30px rgba(11,107,58,.10)}
+.action-center-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.action-center-item{appearance:none;border:1px solid #dbe8df;background:#fff;border-radius:16px;padding:15px;text-align:left;display:flex;flex-direction:column;gap:5px;min-height:112px;color:#1f2937;cursor:pointer;transition:.18s ease}
+.action-center-item:hover{transform:translateY(-2px);border-color:#9cc8aa;box-shadow:0 8px 20px rgba(15,23,42,.07)}
+.action-center-item span{font-size:12px;color:#64748b;font-weight:700}
+.action-center-item strong{font-size:25px;color:#0b6b3a;line-height:1.05}
+.action-center-item small{font-size:11px;color:#64748b;margin-top:auto}
+.action-center-item.warning strong{color:#b45309}
+.action-center-item.status-only{cursor:default}
+.action-center-item.status-only:hover{transform:none;box-shadow:none}
+.sku-distribution-grid{margin-top:12px}
+.sku-distribution-grid .mini-kpi small{display:block;margin-top:5px;color:#64748b;font-size:11px}
+.client-history-dialog{max-width:min(820px,95vw)}
+.client-history-kpis{margin:15px 0}
+.client-history-next{padding:12px 14px;margin:8px 0 14px;border-radius:12px;background:#eef7f1;color:#1f5134}
+#repOrdersTable .action-row{flex-wrap:nowrap}
+.day-finalize-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.app-footer strong:last-child{letter-spacing:.03em}
+@media(max-width:1050px){.action-center-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.action-center-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.day-finalize-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.client-history-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sku-distribution-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.action-center-grid{grid-template-columns:1fr}.action-center-item{min-height:92px}.client-history-kpis{grid-template-columns:1fr}}
+
+/* SAPECE v6.4.0 */
+.sku-month-compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;padding:14px;border:1px solid var(--line,#dbe4de);border-radius:14px;background:#f8fbf9}.sku-month-compare>div{display:flex;flex-direction:column;gap:4px}.sku-month-compare span{font-size:.78rem;color:#66756d}.sku-month-compare strong{font-size:1.05rem}.sku-month-compare strong.positive{color:#157347}.sku-month-compare strong.negative{color:#b42318}.client-history-extra{margin-top:12px}@media(max-width:720px){.sku-month-compare{grid-template-columns:1fr}.client-history-extra{grid-template-columns:1fr}}

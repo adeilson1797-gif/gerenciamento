@@ -108,6 +108,24 @@
         <div class="progress-foot"><span id="repDailyNeed">Média necessária: —</span><span id="repDaysLeft">Dias úteis restantes: —</span></div>
       </div>
 
+      <div id="repActionCenter" class="card action-center-card">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">CENTRAL DE PENDÊNCIAS</span>
+            <h2>O que precisa da sua atenção</h2>
+            <p class="muted">Pedidos, agenda, comissões e fechamento reunidos em um só lugar.</p>
+          </div>
+          <button id="refreshActionCenterBtn" class="btn btn-light btn-xs" type="button">Atualizar</button>
+        </div>
+        <div class="action-center-grid">
+          <button class="action-center-item" id="actionPendingOrdersBtn" type="button"><span>Pedidos em standby hoje</span><strong id="actionPendingOrders">0</strong><small>Conferir pedidos</small></button>
+          <button class="action-center-item" id="actionTomorrowAgendaBtn" type="button"><span>Visitas amanhã</span><strong id="actionTomorrowAgenda">0</strong><small>Abrir agenda</small></button>
+          <button class="action-center-item" id="actionTomorrowCommissionBtn" type="button"><span>Comissões amanhã</span><strong id="actionTomorrowCommission">0</strong><small id="actionTomorrowCommissionValue">Sem pagamento previsto</small></button>
+          <button class="action-center-item warning" id="actionOverdueCommissionBtn" type="button"><span>Comissões vencidas</span><strong id="actionOverdueCommission">0</strong><small id="actionOverdueCommissionValue">Nenhuma vencida</small></button>
+          <div class="action-center-item status-only"><span>Fechamento de hoje</span><strong id="actionTodayClosure">PENDENTE</strong><small id="actionTodayClosureHint">Finalize ao terminar os pedidos</small></div>
+        </div>
+      </div>
+
       <div id="repOrdersCard" class="card">
         <div class="section-head">
           <div>
@@ -195,6 +213,7 @@
             <div><span>Total</span><strong id="dayFinalizeTotal">R$ 0,00</strong></div>
             <div><span>SKUs</span><strong id="dayFinalizeSkus">0</strong></div>
             <div><span>Itens campanha</span><strong id="dayFinalizeCampaign">0 un.</strong></div>
+            <div><span>Comissão gerada</span><strong id="dayFinalizeCommission">R$ 0,00</strong></div>
           </div>
           <button id="finalizeDayBtn" class="finalize-day-btn" type="button" disabled>AGUARDANDO PEDIDOS DO DIA</button>
           <button id="noSaleTodayBtn" class="btn btn-outline no-sale-day-btn hidden" type="button">🚫 NÃO HOUVE VENDA HOJE</button>
@@ -240,6 +259,17 @@
           <div class="mini-kpi"><span>SKUs no período</span><strong id="repSkuTotal">0</strong></div>
           <div class="mini-kpi"><span>Pedidos</span><strong id="repSkuOrders">0</strong></div>
           <div class="mini-kpi"><span>Média SKUs/pedido</span><strong id="repSkuAverage">0,0</strong></div>
+        </div>
+        <div class="grid grid-4 mini-grid sku-distribution-grid">
+          <div class="mini-kpi"><span>1 SKU</span><strong id="repSkuBand1">0</strong><small>Pedidos para desenvolver mix</small></div>
+          <div class="mini-kpi"><span>2–3 SKUs</span><strong id="repSkuBand23">0</strong></div>
+          <div class="mini-kpi"><span>4–5 SKUs</span><strong id="repSkuBand45">0</strong></div>
+          <div class="mini-kpi"><span>6+ SKUs</span><strong id="repSkuBand6">0</strong><small>Boa horizontalização</small></div>
+        </div>
+        <div class="sku-month-compare">
+          <div><span>Média deste mês</span><strong id="repSkuCurrentMonthAvg">0,0</strong></div>
+          <div><span>Média mês anterior</span><strong id="repSkuPreviousMonthAvg">0,0</strong></div>
+          <div><span>Evolução</span><strong id="repSkuMonthCompare">Calculando...</strong></div>
         </div>
       </div>
       <div id="repItemGoalsCard" class="card item-goals-card">
@@ -515,6 +545,29 @@
           <button id="openTomorrowAgendaBtn" class="btn btn-primary" type="button">ABRIR AGENDA</button>
           <button id="closeTomorrowAgendaBtnBottom" class="btn btn-light" type="button" onclick="document.getElementById('tomorrowAgendaDialog').close()">FECHAR</button>
         </div>
+      </div>
+    </dialog>
+
+    <dialog id="clientHistoryDialog" class="sapece-dialog client-history-dialog">
+      <div class="dialog-card">
+        <div class="dialog-head">
+          <div><span class="eyebrow">HISTÓRICO DO CLIENTE</span><h2 id="clientHistoryTitle">Cliente</h2><p id="clientHistoryCnpj" class="muted">—</p></div>
+          <button id="closeClientHistoryBtn" class="dialog-close" type="button" aria-label="Fechar">×</button>
+        </div>
+        <div class="grid grid-4 mini-grid client-history-kpis">
+          <div class="mini-kpi"><span>Pedidos</span><strong id="clientHistoryOrders">0</strong></div>
+          <div class="mini-kpi"><span>Total comprado</span><strong id="clientHistoryTotal">R$ 0,00</strong></div>
+          <div class="mini-kpi"><span>Média/pedido</span><strong id="clientHistoryAverage">R$ 0,00</strong></div>
+          <div class="mini-kpi"><span>Média SKUs</span><strong id="clientHistorySkuAvg">0,0</strong></div>
+        </div>
+        <div class="grid grid-3 mini-grid client-history-extra">
+          <div class="mini-kpi"><span>Última compra</span><strong id="clientHistoryLastPurchase">—</strong></div>
+          <div class="mini-kpi"><span>Sem comprar há</span><strong id="clientHistoryDaysSince">—</strong></div>
+          <div class="mini-kpi"><span>Distribuidora mais usada</span><strong id="clientHistoryMainDistributor">—</strong></div>
+        </div>
+        <div class="client-history-next"><strong>Próxima visita:</strong> <span id="clientHistoryNextVisit">Não agendada</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Data</th><th>Pedido</th><th>SKUs</th><th>Valor</th><th>Status</th></tr></thead><tbody id="clientHistoryTable"></tbody></table></div>
+        <div class="dialog-actions"><button id="closeClientHistoryBottomBtn" class="btn btn-primary" type="button">Fechar</button></div>
       </div>
     </dialog>
 
@@ -1069,7 +1122,7 @@
 
   <footer class="app-footer">
     <span><strong>SAPECE</strong> — Sistema de Apuração de Pedidos e Campanhas</span>
-    <strong>Projeto pessoal — Especialista Escobar-PB</strong>
+    <strong>Desenvolvido por ESCOBAR</strong>
   </footer>
 
   <script src="config.js"></script>
